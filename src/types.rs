@@ -74,6 +74,9 @@ pub struct OrchardIndexedAbiNote {
     pub cmx: [u8; 32],
     pub enc_ciphertext: Vec<u8>,
     pub epk: [u8; 32],
+    /// ML-KEM ciphertext from cairo `NoteAddedV2.ct`. Empty on BN254 / legacy notes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ct: Vec<u8>,
     /// 80-byte outgoing ciphertext (`NoteAdded.outCiphertext`, or legacy calldata parse).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub out_ciphertext: Vec<u8>,
