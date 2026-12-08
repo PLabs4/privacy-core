@@ -9,12 +9,6 @@
 //! When constructing the Binding witness, the prover decodes the sign
 //! and computes the actual scalar: positive → scalar, negative → ℓ − scalar.
 
-pub mod groth16_proof;
-pub use groth16_proof::{
-    encode_groth16_proof_components, encode_groth16_proof_from_snarkjs_json,
-    p_a_from_snarkjs_pi_a, p_b_from_snarkjs_pi_b, p_c_from_snarkjs_pi_c, Groth16ProofError,
-};
-
 mod bundle_decode;
 mod events;
 mod perc20;
@@ -219,13 +213,6 @@ pub fn uint_to_be32(u: &Uint) -> [u8; 32] {
     let mut out = [0u8; 32];
     u.to_big_endian(&mut out);
     out
-}
-
-/// Circom / snarkjs decimal field element → 32-byte big-endian for ABI `uint256`.
-pub fn circom_field_dec_to_be32(dec: &str) -> [u8; 32] {
-    uint_to_be32(
-        &Uint::from_dec_str(dec.trim()).expect("circom decimal field element"),
-    )
 }
 
 /// BN254 `Fr` limb repr (little-endian per `ff`) → big-endian uint, reduced mod ℓ.
