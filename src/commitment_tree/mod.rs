@@ -1,6 +1,6 @@
 //! BN254 Poseidon note-commitment tree (halo2-free).
 //!
-//! Extracted from `orchard-commitment-tree`, with the Poseidon hashing re-sourced to
+//! Extracted from `note-commitment-tree`, with the Poseidon hashing re-sourced to
 //! `privacy-core::commitment_tree::poseidon` (via `halo2_poseidon` + `halo2curves`).
 //! The Pallas-typed legacy stubs (`to_orchard_path`, `root`) were dropped — clients use
 //! the `siblings` (LE hex) directly.
@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 /// `siblings` are 32-byte LE hex strings (0x-prefixed) — pass directly to the prover's
 /// `parse_fr_le()` witness builder.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct OrchardMerklePath {
+pub struct NoteMerklePath {
     /// 0-based leaf index in the commitment tree.
     pub position: u32,
     /// 32 sibling hashes from leaf to root (each a 0x-prefixed LE 32-byte hex string).
@@ -31,12 +31,12 @@ pub struct OrchardMerklePath {
 ///
 /// Leaf values are BN254 `Fr` elements encoded big-endian (as emitted by the EVM
 /// `NoteAdded` event); internally the tree works in little-endian field representation.
-pub struct OrchardCommitmentTree {
+pub struct NoteCommitmentTree {
     inner: Bn254IncrementalMerkleTree,
     size: u64,
 }
 
-impl OrchardCommitmentTree {
+impl NoteCommitmentTree {
     pub fn new() -> Self {
         Self { inner: Bn254IncrementalMerkleTree::new(), size: 0 }
     }
@@ -73,7 +73,7 @@ impl OrchardCommitmentTree {
     /// Authentication path for `position` in the prefix tree of the first `size` leaves.
     /// Opens to [`Self::root_at`]`(size)`. `None` if `position >= size` or `size` exceeds
     /// the ingested leaves.
-    pub fn merkle_path_at(&self, position: u64, size: u64) -> Option<OrchardMerklePath> {
+    pub fn merkle_path_at(&self, position: u64, size: u64) -> Option<NoteMerklePath> {
         if position >= size || size > self.size {
             return None;
         }
@@ -83,7 +83,7 @@ impl OrchardCommitmentTree {
             .iter()
             .map(|fr| format!("0x{}", hex::encode(fr_to_le_bytes(*fr))))
             .collect();
-        Some(OrchardMerklePath { position: position as u32, siblings })
+        Some(NoteMerklePath { position: position as u32, siblings })
     }
 
     pub fn size(&self) -> u64 {
@@ -91,7 +91,7 @@ impl OrchardCommitmentTree {
     }
 }
 
-impl Default for OrchardCommitmentTree {
+impl Default for NoteCommitmentTree {
     fn default() -> Self {
         Self::new()
     }
@@ -133,7 +133,7 @@ mod tests {
             "1369c5ef5db9200ba955725e65855b1a4f77321a01a336a37e5807c6190e0fa0",
             "11fe8d42f8ae822ccf7261f40e87c5695dff7853d942d308a8e4b7e5155cd781",
         ];
-        let mut tree = OrchardCommitmentTree::new();
+        let mut tree = NoteCommitmentTree::new();
         for l in leaves {
             tree.append(be(l));
         }
@@ -160,13 +160,13 @@ mod tests {
             })
             .collect();
 
-        let mut full = OrchardCommitmentTree::new();
+        let mut full = NoteCommitmentTree::new();
         for l in &leaves {
             full.append(*l);
         }
 
         for k in 1..=leaves.len() as u64 {
-            let mut prefix = OrchardCommitmentTree::new();
+            let mut prefix = NoteCommitmentTree::new();
             for l in &leaves[..k as usize] {
                 prefix.append(*l);
             }
